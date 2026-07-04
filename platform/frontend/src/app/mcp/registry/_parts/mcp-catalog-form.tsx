@@ -104,6 +104,7 @@ import {
   transformCatalogItemToFormValues,
   transformFormToApiData,
 } from "./mcp-catalog-form.utils";
+import { parsePastedMcpConfig } from "./mcp-paste-handler";
 
 const ExternalSecretSelector = lazy(
   () =>
@@ -900,10 +901,60 @@ export function McpCatalogForm({
     await performSubmit(values);
   };
 
+  const handleSmartPaste = (e: React.ClipboardEvent) => {
+    const pastedText = e.clipboardData.getData("Text");
+    if (!pastedText) return;
+
+    const target = e.target as HTMLElement;
+    const targetName = target?.getAttribute("name") || "";
+
+    const partial = parsePastedMcpConfig(pastedText, targetName);
+    if (!partial) return;
+
+    e.preventDefault();
+
+    if (partial.name && !form.getValues("name")) {
+      form.setValue("name", partial.name, { shouldDirty: true });
+    }
+    if (partial.serverType) {
+      form.setValue("serverType", partial.serverType, { shouldDirty: true });
+    }
+    if (partial.serverUrl) {
+      form.setValue("serverUrl", partial.serverUrl, { shouldDirty: true });
+    }
+    if (partial.authMethod) {
+      form.setValue("authMethod", partial.authMethod, { shouldDirty: true });
+    }
+    if (partial.oauthConfig) {
+      form.setValue("oauthConfig", partial.oauthConfig, { shouldDirty: true });
+    }
+
+    if (partial.localConfig) {
+      if (partial.localConfig.command) {
+        form.setValue("localConfig.command", partial.localConfig.command, {
+          shouldDirty: true,
+        });
+      }
+      if (partial.localConfig.arguments) {
+        form.setValue("localConfig.arguments", partial.localConfig.arguments, {
+          shouldDirty: true,
+        });
+      }
+      if (partial.localConfig.environment) {
+        form.setValue(
+          "localConfig.environment",
+          partial.localConfig.environment,
+          { shouldDirty: true },
+        );
+      }
+    }
+  };
+
   return (
     <Form {...form}>
       <form
         onSubmit={form.handleSubmit(handleSubmit)}
+        onPaste={handleSmartPaste}
         className="flex min-h-0 flex-1 flex-col"
         autoComplete={MCP_CONFIG_AUTOCOMPLETE}
         data-1p-ignore="true"
